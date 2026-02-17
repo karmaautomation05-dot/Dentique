@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Appointment - Dentique Dental Clinic</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ── Submission State Styles ── */
+        .btn-submit {
+            position: relative;
+            overflow: hidden;
+            transition: opacity 0.2s;
+        }
+        .btn-submit:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .btn-submit .btn-text { transition: opacity 0.2s; }
+        .btn-submit .btn-spinner {
+            display: none;
+            position: absolute;
+            inset: 0;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-submit.loading .btn-text { opacity: 0; }
+        .btn-submit.loading .btn-spinner { display: flex; }
+
+        /* Spinner ring */
+        .spinner-ring {
+            width: 22px; height: 22px;
+            border: 3px solid rgba(255,255,255,0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 28px; right: 28px;
+            padding: 14px 22px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #fff;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+            opacity: 0;
+            transform: translateY(14px);
+            transition: opacity 0.35s, transform 0.35s;
+            z-index: 9999;
+            pointer-events: none;
+            max-width: 360px;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        #toast.success { background: #22c55e; }
+        #toast.error   { background: #ef4444; }
+
+        /* Input error highlight */
+        .form-group input.invalid,
+        .form-group select.invalid,
+        .form-group textarea.invalid {
+            border-color: #ef4444;
+            background: #fff5f5;
+        }
+        .field-error {
+            color: #ef4444;
+            font-size: 12px;
+            margin-top: 4px;
+            display: none;
+        }
+        .field-error.visible { display: block; }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-wrapper">
+                <div class="logo">
+                    <h1>Dentique</h1>
+                    <span class="tagline">Dental Clinic</span>
+                </div>
+                <ul class="nav-menu">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="about.html">About Us</a></li>
+                    <li><a href="services.html">Services</a></li>
+                    <li><a href="appointment.html" class="btn-appointment active">Book Appointment</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <section class="page-header">
+        <div class="container">
+            <h1>Book Your Appointment</h1>
+            <p>Schedule your visit in just a few simple steps</p>
+        </div>
+    </section>
+
+    <!-- Appointment Section -->
+    <section class="appointment-section">
+        <div class="container">
+            <div class="appointment-grid">
+                <div class="appointment-form-container">
+                    <div class="form-header">
+                        <h2>Schedule Your Visit</h2>
+                        <p>Fill in the details below and our team will contact you to confirm your appointment</p>
+                    </div>
+
+                    <form class="appointment-form" id="appointmentForm" novalidate>
+                        <div class="form-group">
+                            <label for="fullname">Full Name *</label>
+                            <input type="text" id="fullname" name="fullname" required placeholder="Enter your full name">
+                            <span class="field-error" id="err-fullname">Please enter your full name.</span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="phone">Phone Number *</label>
+                                <input type="tel" id="phone" name="phone" required placeholder="+91 9876543210">
+                                <span class="field-error" id="err-phone">Please enter a valid phone number.</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="email">Email Address *</label>
+                                <input type="email" id="email" name="email" required placeholder="your@email.com">
+                                <span class="field-error" id="err-email">Please enter a valid email address.</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="city">Location / City *</label>
+                            <select id="city" name="city" required>
+                                <option value="">Select your city</option>
+                                <option value="mumbai">Mumbai</option>
+                                <option value="delhi">Delhi</option>
+                                <option value="bangalore">Bangalore</option>
+                                <option value="hyderabad">Hyderabad</option>
+                                <option value="pune">Pune</option>
+                                <option value="chennai">Chennai</option>
+                                <option value="kolkata">Kolkata</option>
+                                <option value="ahmedabad">Ahmedabad</option>
+                            </select>
+                            <span class="field-error" id="err-city">Please select your city.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="service">Service Type *</label>
+                            <select id="service" name="service" required>
+                                <option value="">Select service</option>
+                                <option value="General Check-up">General Check-up</option>
+                                <option value="Root Canal Treatment">Root Canal Treatment</option>
+                                <option value="Dental Implants">Dental Implants</option>
+                                <option value="Braces & Aligners">Braces &amp; Aligners</option>
+                                <option value="Teeth Whitening">Teeth Whitening</option>
+                                <option value="Cosmetic Dentistry">Cosmetic Dentistry</option>
+                                <option value="Emergency Care">Emergency Care</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span class="field-error" id="err-service">Please select a service.</span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="date">Preferred Date *</label>
+                                <input type="date" id="date" name="date" required>
+                                <span class="field-error" id="err-date">Please select a date.</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="time">Preferred Time *</label>
+                                <select id="time" name="time" required>
+                                    <option value="">Select time</option>
+                                    <option value="9:00 AM">9:00 AM</option>
+                                    <option value="10:00 AM">10:00 AM</option>
+                                    <option value="11:00 AM">11:00 AM</option>
+                                    <option value="12:00 PM">12:00 PM</option>
+                                    <option value="2:00 PM">2:00 PM</option>
+                                    <option value="3:00 PM">3:00 PM</option>
+                                    <option value="4:00 PM">4:00 PM</option>
+                                    <option value="5:00 PM">5:00 PM</option>
+                                    <option value="6:00 PM">6:00 PM</option>
+                                    <option value="7:00 PM">7:00 PM</option>
+                                </select>
+                                <span class="field-error" id="err-time">Please select a time.</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="message">Additional Information</label>
+                            <textarea id="message" name="message" rows="4" placeholder="Tell us about your dental concerns or special requirements"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-full btn-submit" id="submitBtn">
+                            <span class="btn-text">Book Appointment</span>
+                            <span class="btn-spinner"><span class="spinner-ring"></span></span>
+                        </button>
+
+                        <p class="form-note">* Required fields. We'll contact you within 2 hours to confirm your appointment.</p>
+                    </form>
+                </div>
+
+                <div class="appointment-info">
+                    <div class="appointment-image">
+                        <img src="https://images.unsplash.com/photo-1629909615184-74f495363b67?w=700&h=500&fit=crop" alt="Dentique Clinic">
+                    </div>
+                    
+                    <div class="info-card">
+                        <h3>Why Book With Us?</h3>
+                        <ul class="info-list">
+                            <li>✓ Same-day appointments available</li>
+                            <li>✓ Experienced dental specialists</li>
+                            <li>✓ State-of-the-art facilities</li>
+                            <li>✓ Affordable pricing</li>
+                            <li>✓ Insurance accepted</li>
+                        </ul>
+                    </div>
+
+                    <div class="info-card">
+                        <h3>Contact Information</h3>
+                        <ul class="contact-list">
+                            <li>
+                                <strong>Phone</strong>
+                                <p>+91 9876543210</p>
+                            </li>
+                            <li>
+                                <strong>Email</strong>
+                                <p>info@dentique.com</p>
+                            </li>
+                            <li>
+                                <strong>Working Hours</strong>
+                                <p>Mon-Sat: 9:00 AM - 8:00 PM<br>Sunday: 10:00 AM - 6:00 PM</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="info-card emergency-card">
+                        <h3>Emergency Care</h3>
+                        <p>For dental emergencies, call us immediately at:</p>
+                        <p class="emergency-number">+91 9876543210</p>
+                        <p>Available 24/7</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trust Section -->
+    <section class="trust-section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Trusted by Thousands</h2>
+                <p class="section-subtitle">Join our family of satisfied patients</p>
+            </div>
+            <div class="trust-stats">
+                <div class="trust-stat"><h3>20,000+</h3><p>Happy Patients</p></div>
+                <div class="trust-stat"><h3>4.8/5</h3><p>Average Rating</p></div>
+                <div class="trust-stat"><h3>95%</h3><p>Satisfaction Rate</p></div>
+                <div class="trust-stat"><h3>10+</h3><p>Clinic Locations</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-column">
+                    <h3>Dentique Dental Clinic</h3>
+                    <p>Your trusted partner for comprehensive dental care. We are committed to providing exceptional dental services with a gentle touch.</p>
+                </div>
+                <div class="footer-column">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="about.html">About Us</a></li>
+                        <li><a href="services.html">Services</a></li>
+                        <li><a href="appointment.html">Book Appointment</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4>Contact Us</h4>
+                    <ul class="contact-info">
+                        <li>Phone: +91 9876543210</li>
+                        <li>Email: info@dentique.com</li>
+                        <li>Hours: Mon-Sat 9AM-8PM</li>
+                        <li>Sunday: 10AM-6PM</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Dentique Dental Clinic. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast notification -->
+    <div id="toast" role="alert" aria-live="polite"></div>
+
+    <script>
+        // ────────────────────────────────────────────────────
+        // ▶  STEP 1: Paste your Apps Script Web App URL here
+        // ────────────────────────────────────────────────────
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzc3PAfs9AejG9us5ibbtqzjhEUGxs96EVPpy77rva1SbWe_n6XTIgZqViIDC9P1XlI/exec";
+
+        // ── Utility: show toast ──────────────────────────────
+        function showToast(message, type = "success", duration = 4500) {
+            const toast = document.getElementById("toast");
+            toast.textContent = message;
+            toast.className = `show ${type}`;
+            setTimeout(() => { toast.className = ""; }, duration);
+        }
+
+        // ── Utility: set button loading state ───────────────
+        function setLoading(btn, loading) {
+            btn.disabled = loading;
+            btn.classList.toggle("loading", loading);
+        }
+
+        // ── Utility: validate a single field ────────────────
+        function validateField(field) {
+            const errEl = document.getElementById("err-" + field.id);
+            const valid = field.checkValidity() && field.value.trim() !== "";
+
+            field.classList.toggle("invalid", !valid);
+            if (errEl) errEl.classList.toggle("visible", !valid);
+            return valid;
+        }
+
+        // ── Live validation on blur ──────────────────────────
+        document.querySelectorAll("#appointmentForm [required]").forEach(field => {
+            field.addEventListener("blur", () => validateField(field));
+            field.addEventListener("input", () => {
+                if (field.classList.contains("invalid")) validateField(field);
+            });
+        });
+
+        // ── Main submit handler ──────────────────────────────
+        document.getElementById("appointmentForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            // Validate all required fields
+            const requiredFields = this.querySelectorAll("[required]");
+            let allValid = true;
+            requiredFields.forEach(field => {
+                if (!validateField(field)) allValid = false;
+            });
+            if (!allValid) {
+                showToast("Please fill in all required fields correctly.", "error");
+                // Scroll to first invalid field
+                const firstInvalid = this.querySelector(".invalid");
+                if (firstInvalid) firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+                return;
+            }
+
+            const btn = document.getElementById("submitBtn");
+            setLoading(btn, true);
+
+            // Collect form data
+            const payload = {
+                fullname : document.getElementById("fullname").value.trim(),
+                phone    : document.getElementById("phone").value.trim(),
+                email    : document.getElementById("email").value.trim(),
+                city     : document.getElementById("city").value,
+                service  : document.getElementById("service").value,
+                date     : document.getElementById("date").value,
+                time     : document.getElementById("time").value,
+                message  : document.getElementById("message").value.trim()
+            };
+
+            try {
+                // Apps Script requires a no-cors POST with text/plain body
+                // to avoid a preflight (CORS limitation of Apps Script)
+                const response = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",           // Apps Script doesn't support CORS preflight
+                    headers: { "Content-Type": "text/plain" },
+                    body: JSON.stringify(payload)
+                });
+
+                // no-cors = opaque response; if we reach here, it was sent successfully
+                showToast("✓ Appointment booked! We'll confirm within shortly.", "success");
+                this.reset();
+                // Clear any leftover invalid highlights
+                this.querySelectorAll(".invalid").forEach(el => el.classList.remove("invalid"));
+            } catch (err) {
+                console.error("Submission error:", err);
+                showToast("Something went wrong. Please try again or call us directly.", "error");
+            } finally {
+                setLoading(btn, false);
+            }
+        });
+
+        // ── Set minimum date to today ────────────────────────
+        document.getElementById("date").min = new Date().toISOString().split("T")[0];
+    </script>
+</body>
+</html>
